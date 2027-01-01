@@ -630,8 +630,8 @@ endif()
 
 # also provides the RVV128 kernels on riscv64, so it stays in ARROW_UTIL_SRCS
 if(ARROW_CPU_FLAG STREQUAL "riscv64" AND ARROW_HAVE_RUNTIME_RVV128)
-  set_source_files_properties(util/bpacking_simd_128.cc PROPERTIES COMPILE_OPTIONS
-                                                                   "${ARROW_RVV128_FLAGS}")
+  set_source_files_properties(util/bpacking_simd_128.cc
+                              PROPERTIES COMPILE_OPTIONS "${ARROW_RVV128_FLAGS}")
 endif()
 
 append_runtime_sve256_src(ARROW_UTIL_SRCS util/bpacking_simd_256.cc)

@@ -41,7 +41,7 @@ using KERNEL_PLATFORM = Kernel<UnpackedUint, kPackedBitSize, xsimd::default_arch
 
 template <typename Uint>
 void UNPACK_PLATFORM(const uint8_t* in, Uint* out, const UnpackOptions& opts) {
-#if defined(ARROW_RVV_MEDIUM_SCALAR_FALLBACK)
+#  if defined(ARROW_RVV_MEDIUM_SCALAR_FALLBACK)
   // On RISC-V RVV, unpacking single-bit packed integers into uint64_t is faster
   // with the compiler auto-vectorized scalar implementation than with the generic
   // medium kernel. The latter relies on byte swizzling plus per-lane variable
@@ -52,7 +52,7 @@ void UNPACK_PLATFORM(const uint8_t* in, Uint* out, const UnpackOptions& opts) {
       return unpack_scalar<Uint>(in, out, opts);
     }
   }
-#endif
+#  endif
   return unpack_jump<KERNEL_PLATFORM>(in, out, opts);
 }
 

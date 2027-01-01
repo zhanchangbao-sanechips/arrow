@@ -579,11 +579,12 @@ if(ARROW_CPU_FLAG STREQUAL "riscv64")
     endif()
     string(REGEX MATCH "[0-9]+" RVV_VECTOR_BITS ${ARROW_SIMD_LEVEL})
     if(RVV_VECTOR_BITS)
-      set(ARROW_RVV_FIXED_FLAGS
-          "-march=${ARROW_RVV_MARCH}_zvl${RVV_VECTOR_BITS}b" "-mrvv-vector-bits=zvl")
+      set(ARROW_RVV_FIXED_FLAGS "-march=${ARROW_RVV_MARCH}_zvl${RVV_VECTOR_BITS}b"
+                                "-mrvv-vector-bits=zvl")
       check_cxx_compiler_flag("${ARROW_RVV_FIXED_FLAGS}" CXX_SUPPORTS_RVV_FIXED)
       if(NOT CXX_SUPPORTS_RVV_FIXED)
-        message(FATAL_ERROR "Fixed-width RVV (zvl${RVV_VECTOR_BITS}b) required but compiler doesn't support it.")
+        message(FATAL_ERROR "Fixed-width RVV (zvl${RVV_VECTOR_BITS}b) required but compiler doesn't support it."
+        )
       endif()
       set(CXX_COMMON_FLAGS "${CXX_COMMON_FLAGS} ${ARROW_RVV_FIXED_FLAGS}")
       set(ARROW_HAVE_RVV${RVV_VECTOR_BITS} ON)

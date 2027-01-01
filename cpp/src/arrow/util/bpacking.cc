@@ -16,12 +16,10 @@
 // under the License.
 
 #include <array>
-#include <type_traits>
 
 #include "arrow/util/bpacking_internal.h"
 #include "arrow/util/bpacking_scalar_internal.h"
 #include "arrow/util/bpacking_simd_internal.h"
-#include "arrow/util/cpu_info.h"
 #include "arrow/util/dispatch_internal.h"
 
 namespace arrow::internal {
@@ -52,46 +50,6 @@ struct UnpackDynamicFunction {
 
 template <typename Uint>
 void unpack(const uint8_t* in, Uint* out, const UnpackOptions& opts) {
-#if defined(ARROW_HAVE_RVV128) || defined(ARROW_HAVE_RVV256) ||  \
-    defined(ARROW_HAVE_RUNTIME_RVV128) ||                        \
-    defined(ARROW_HAVE_RUNTIME_RVV256)
-  // On RISC-V RVV, the medium SIMD kernel is slower than the scalar
-  // implementation (which the compiler auto-vectorizes efficiently) for several
-  // unpack combinations. Route them directly to the scalar path to avoid both
-  // the slow kernel and the extra SIMD dispatch indirection.
-  constexpr bool kIsUint64 = sizeof(Uint) == sizeof(uint64_t);
-  // Whether the runtime dispatch would target the RVV256 kernel. CpuInfo::RVV256
-  // is set only when the hardware VLEN is 256 (see cpu_info.cc), so this is
-  // reliable on both VLEN=128 and VLEN=256 machines.
-  static const bool kRvv256 = CpuInfo::GetInstance()->IsSupported(CpuInfo::RVV256);
-  if (opts.bit_width == 1 && kIsUint64) {
-    // Uint64/1-bit regresses on all RVV VLENs.
-    return bpacking::unpack_scalar<Uint>(in, out, opts);
-  }
-  if (kRvv256) {
-    // The following combinations only regress on VLEN=256 hardware; on VLEN=128
-    // they are faster than scalar and must keep using the SIMD kernel.
-    if (kIsUint64 && opts.bit_width == 2) {
-      // Uint64/2-bit regresses on VLEN=256 only.
-      return bpacking::unpack_scalar<Uint>(in, out, opts);
-    }
-    // Large bit widths on small batches have too much fixed medium-kernel
-    // overhead to beat the scalar path on VLEN=256.
-    if constexpr (std::is_same_v<Uint, uint16_t>) {
-      if (opts.bit_width == 13 && opts.batch_size <= 32) {
-        return bpacking::unpack_scalar<Uint>(in, out, opts);
-      }
-    } else if constexpr (std::is_same_v<Uint, uint32_t>) {
-      if (opts.bit_width == 20 && opts.batch_size <= 32) {
-        return bpacking::unpack_scalar<Uint>(in, out, opts);
-      }
-    } else if constexpr (std::is_same_v<Uint, uint64_t>) {
-      if (opts.bit_width == 20 && opts.batch_size <= 64) {
-        return bpacking::unpack_scalar<Uint>(in, out, opts);
-      }
-    }
-  }
-#endif
   static const DynamicDispatch<UnpackDynamicFunction<Uint>> dispatch;
   return dispatch(in, out, opts);
 }
